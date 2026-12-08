@@ -6,12 +6,32 @@ from wtforms.validators import DataRequired, NumberRange
 from werkzeug.security import generate_password_hash, check_password_hash
 from xlsxwriter import Workbook
 from datetime import datetime
+import time
+import logging
+from sqlalchemy import text
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'секретный_ключ_2026'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///consumables.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# Отключаем лишние логи SQL, чтобы не мешали читать замеры
+logging.getLogger('sqlalchemy.engine').setLevel(logging.WARNING)
+
 db = SQLAlchemy(app)
+
+# ====================== ЗАМЕРЫ ПРОИЗВОДИТЕЛЬНОСТИ (Практика 9) ======================
+@app.before_request
+def start_timer():
+    request.start_time = time.time()
+
+@app.after_request
+def log_request_time(response):
+    if hasattr(request, 'start_time'):
+        duration = (time.time() - request.start_time) * 1000
+        print(f"TIME: {time.strftime('%H:%M:%S')} | ROUTE: {request.path} | METHOD: {request.method} | STATUS: {response.status_code} | DURATION: {duration:.2f} ms")
+    return response
+# =======================================================================================
 
 # ====================== МОДЕЛИ ======================
 class User(db.Model):
@@ -70,12 +90,13 @@ def index():
     if filter_deficit == '1': 
         query = query.filter(Material.stock <= Material.min_stock)
         
-    # ПАГИНАЦИЯ: по 10 записей на страницу
     pagination = query.order_by(Material.name).paginate(page=page, per_page=10, error_out=False)
     materials = pagination.items
     
-    total_materials = Material.query.count()
-    deficit_count = Material.query.filter(Material.stock <= Material.min_stock).count()
+    # ОПТИМИЗАЦИЯ (Практика 10): Убираем дублирующие запросы, считаем статистику в памяти
+    all_materials_stats = Material.query.with_entities(Material.stock, Material.min_stock).all()
+    total_materials = len(all_materials_stats)
+    deficit_count = sum(1 for m in all_materials_stats if m.stock <= m.min_stock)
     total_ops = Transaction.query.count()
     
     return render_template('index.html', materials=materials, pagination=pagination, user_role=session['role'],
@@ -216,10 +237,15 @@ def export_excel():
     ws2.write_row(0, 0, ['Дата', 'Материал', 'Тип', 'Кол-во', 'Причина', 'Кто'])
     
     row2 = 1
+    # ОПТИМИЗАЦИЯ (Практика 10): Устранение проблемы N+1 при экспорте
+    # Вместо запросов в цикле, выгружаем все материалы и пользователей в словари за 2 запроса
+    all_materials = {m.id: m.name for m in Material.query.all()}
+    all_users = {u.id: u.username for u in User.query.all()}
+    
     for t in Transaction.query.order_by(Transaction.date.desc()).all():
-        material = Material.query.get(t.material_id)
-        user = User.query.get(t.user_id)
-        ws2.write_row(row2, 0, [str(t.date), material.name if material else '', t.type, t.quantity, t.reason or '', user.username if user else ''])
+        mat_name = all_materials.get(t.material_id, '')
+        user_name = all_users.get(t.user_id, '')
+        ws2.write_row(row2, 0, [str(t.date), mat_name, t.type, t.quantity, t.reason or '', user_name])
         row2 += 1
         
     wb.close()
@@ -228,6 +254,16 @@ def export_excel():
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
+        
+        # ОПТИМИЗАЦИЯ (Практика 10): Добавление индексов для ускорения поиска в БД
+        try:
+            db.session.execute(text('CREATE INDEX IF NOT EXISTS idx_transaction_material ON "transaction" (material_id);'))
+            db.session.execute(text('CREATE INDEX IF NOT EXISTS idx_material_name ON material (name);'))
+            db.session.commit()
+            print("✅ Индексы БД успешно применены/проверены.")
+        except Exception as e:
+            print(f"Индексы уже существуют или ошибка: {e}")
+
         if not User.query.first():
             admin_pw = generate_password_hash('123')
             manager_pw = generate_password_hash('123')
@@ -236,4 +272,6 @@ if __name__ == '__main__':
                 User(username='менеджер', password=manager_pw, role='менеджер')
             ])
             db.session.commit()
-    app.run(debug=True)
+            
+    # ВАЖНО ДЛЯ 11 ПРАКТИКИ: debug=False для демо-режима
+    app.run(debug=False)
