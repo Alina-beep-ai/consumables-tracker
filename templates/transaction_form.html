@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-lg-7 col-md-9">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 p-md-5">
+                
+                <div class="text-center mb-4">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex justify-content-center align-items-center mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-arrow-left-right fs-1"></i>
+                    </div>
+                    <h3 class="fw-bold">Новая операция</h3>
+                    <p class="text-muted">Оформите приход или списание материала</p>
+                </div>
+
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Выбор материала -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Выберите материал</label>
+                        {{ form.material_id(class="form-select form-select-lg bg-light border-0") }}
+                    </div>
+
+                    <!-- Выбор типа операции (Большие кнопки) -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Тип операции</label>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <input type="radio" class="btn-check" name="type" id="type_in" value="поступление" checked>
+                                <label class="btn btn-outline-success w-100 py-3 rounded-3 fw-bold h-100" for="type_in">
+                                    <i class="bi bi-box-arrow-in-down d-block fs-3 mb-1"></i> Приход
+                                </label>
+                            </div>
+                            <div class="col-6">
+                                <input type="radio" class="btn-check" name="type" id="type_out" value="списание">
+                                <label class="btn btn-outline-danger w-100 py-3 rounded-3 fw-bold h-100" for="type_out">
+                                    <i class="bi bi-box-arrow-up d-block fs-3 mb-1"></i> Расход
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Количество -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Количество</label>
+                        {{ form.quantity(class="form-control form-control-lg bg-light border-0", placeholder="Введите число") }}
+                    </div>
+
+                    <!-- Причина -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Причина / Комментарий</label>
+                        {{ form.reason(class="form-control bg-light border-0", rows="2", placeholder="Например: Замена картриджа в каб. 204") }}
+                    </div>
+
+                    <!-- Кнопки действия -->
+                    <div class="d-grid gap-2 mt-5">
+                        <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold shadow-sm">
+                            <i class="bi bi-check2-circle me-2"></i> Провести операцию
+                        </button>
+                        <a href="/" class="btn btn-light btn-lg rounded-pill text-muted">Отмена</a>
+                    </div>
+                </form>
+                
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

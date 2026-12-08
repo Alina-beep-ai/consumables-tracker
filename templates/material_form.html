@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        
+        <!-- Хлебные крошки -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Дашборд</a></li>
+                <li class="breadcrumb-item"><a href="/materials" class="text-decoration-none">Материалы</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                <h3 class="fw-bold mb-1"><i class="bi bi-box-seam text-primary me-2"></i> {{ title }}</h3>
+                <p class="text-muted small">Заполните карточку товара. Поля со звездочкой (*) обязательны.</p>
+            </div>
+            
+            <div class="card-body p-4">
+                <!-- ВАЖНО: добавлен novalidate, чтобы браузер не блокировал отправку и мы увидели серверные ошибки -->
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <h6 class="text-uppercase text-muted fw-bold mb-3" style="font-size: 0.8rem; letter-spacing: 1px;">Основная информация</h6>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-8 mb-3 mb-md-0">
+                            <label class="form-label fw-semibold">Наименование <span class="text-danger">*</span></label>
+                            {{ form.name(class="form-control form-control-lg bg-light border-0", placeholder="Например: Бумага А4, Картридж HP...") }}
+                            <!-- Вывод ошибки для поля name -->
+                            {% if form.name.errors %}
+                                {% for error in form.name.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Единица измерения <span class="text-danger">*</span></label>
+                            {{ form.unit(class="form-control form-control-lg bg-light border-0", placeholder="шт, уп, кг...") }}
+                            <!-- Вывод ошибки для поля unit -->
+                            {% if form.unit.errors %}
+                                {% for error in form.unit.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <hr class="my-4 text-muted opacity-25">
+
+                    <h6 class="text-uppercase text-muted fw-bold mb-3" style="font-size: 0.8rem; letter-spacing: 1px;">Складские остатки</h6>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label class="form-label fw-semibold">Текущий остаток <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light border-0"><i class="bi bi-box"></i></span>
+                                {{ form.stock(class="form-control bg-light border-0", placeholder="0") }}
+                            </div>
+                            <!-- Вывод ошибки для поля stock -->
+                            {% if form.stock.errors %}
+                                {% for error in form.stock.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                            <div class="form-text">Сколько материала есть на складе прямо сейчас.</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Минимальный остаток <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light border-0"><i class="bi bi-exclamation-triangle text-warning"></i></span>
+                                {{ form.min_stock(class="form-control bg-light border-0", placeholder="0") }}
+                            </div>
+                            <!-- Вывод ошибки для поля min_stock -->
+                            {% if form.min_stock.errors %}
+                                {% for error in form.min_stock.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                            <div class="form-text">Если остаток упадет ниже, система подсветит его красным.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                        <a href="/" class="btn btn-light border px-4 py-2 rounded-pill">Отмена</a>
+                        <button type="submit" class="btn btn-primary px-5 py-2 fw-bold rounded-pill shadow-sm">
+                            <i class="bi bi-check2-circle me-2"></i> Сохранить материал
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

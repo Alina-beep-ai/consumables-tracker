@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Аналитика и отчёты</h3>
+        <p class="text-muted small">Сводная информация по складу</p>
+    </div>
+    <a href="/export_excel" class="btn btn-success rounded-pill px-4 shadow-sm"><i class="bi bi-file-earmark-excel me-2"></i> Скачать Excel</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle text-warning me-2"></i> Требуют закупки</h5>
+                <div class="list-group list-group-flush">
+                    {% for m in materials %}
+                        {% if m.stock <= m.min_stock %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 border-0">
+                            <div>
+                                <div class="fw-bold">{{ m.name }}</div>
+                                <div class="text-muted small">Осталось: {{ m.stock }} {{ m.unit }}</div>
+                            </div>
+                            <a href="/material/{{ m.id }}" class="btn btn-sm btn-outline-danger rounded-pill">Заказать</a>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                    {% if deficit_count == 0 %}
+                        <div class="text-muted py-3 text-center">Все запасы в норме!</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary me-2"></i> Общая сводка</h5>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span class="text-muted">Всего позиций</span>
+                        <span class="fw-bold fs-5">{{ materials|length }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span class="text-muted">Позиций в дефиците</span>
+                        <span class="fw-bold text-danger fs-5">{{ deficit_count }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

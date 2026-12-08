@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <!-- Левая часть (Описание) -->
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <h1 class="display-4 fw-bolder mb-4" style="color: #1e293b;">Учёт расходников без хаоса в Excel</h1>
+                <p class="lead text-muted mb-5">Контролируйте остатки, списывайте материалы и формируйте отчеты в один клик. Всё, что нужно для порядка на складе.</p>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="feature-icon"><i class="bi bi-box-seam"></i></div>
+                        <h5 class="fw-bold">Учёт остатков</h5>
+                        <p class="text-muted small">Система сама подсветит, когда материала станет меньше нормы.</p>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <div class="feature-icon"><i class="bi bi-file-earmark-bar-graph"></i></div>
+                        <h5 class="fw-bold">Отчёты в Excel</h5>
+                        <p class="text-muted small">Выгружайте историю движений для бухгалтерии в пару кликов.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая часть (Форма входа) -->
+            <div class="col-lg-5 offset-lg-1">
+                <div class="card login-card p-5">
+                    <h3 class="fw-bold text-center mb-4">Вход в систему</h3>
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Логин</label>
+                            <input type="text" name="username" class="form-control form-control-lg bg-light" placeholder="Введите логин" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-muted">Пароль</label>
+                            <input type="password" name="password" class="form-control form-control-lg bg-light" placeholder="Введите пароль" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">Войти</button>
+                    </form>
+                    <div class="text-center text-muted small mt-2">
+                        <p class="mb-1">Тестовые аккаунты:</p>
+                        <code>кладовщик / 123</code> &nbsp;|&nbsp; <code>менеджер / 123</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

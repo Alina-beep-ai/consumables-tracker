@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-5 mb-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 text-center">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex justify-content-center align-items-center mb-3" style="width: 80px; height: 80px;">
+                    <i class="bi bi-box-seam fs-1"></i>
+                </div>
+                <h3 class="fw-bold">{{ material.name }}</h3>
+                <p class="text-muted">Единица измерения: {{ material.unit }}</p>
+                
+                <div class="d-flex justify-content-center gap-4 mt-4">
+                    <div>
+                        <div class="text-muted small">Текущий остаток</div>
+                        <div class="fs-2 fw-bold {% if material.stock <= material.min_stock %}text-danger{% else %}text-success{% endif %}">{{ material.stock }}</div>
+                    </div>
+                    <div>
+                        <div class="text-muted small">Мин. остаток</div>
+                        <div class="fs-2 fw-bold text-secondary">{{ material.min_stock }}</div>
+                    </div>
+                </div>
+                <hr class="my-4">
+                {% if user_role == 'кладовщик' %}
+                <a href="/transaction/new" class="btn btn-primary w-100 rounded-pill mb-2"><i class="bi bi-arrow-left-right me-2"></i> Провести операцию</a>
+                
+                <!-- Кнопка удаления -->
+                <form method="POST" action="/material/{{ material.id }}/delete" onsubmit="return confirm('Вы уверены, что хотите удалить этот материал?');">
+                    <button type="submit" class="btn btn-outline-danger w-100 rounded-pill mt-2">
+                        <i class="bi bi-trash me-2"></i> Удалить материал
+                    </button>
+                </form>
+                {% endif %}
+                
+                <a href="/materials" class="btn btn-light w-100 rounded-pill mt-2">Назад к списку</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7 mb-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-bottom-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i> История операций</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr><th>Дата</th><th>Тип</th><th>Кол-во</th><th>Причина</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for t in transactions %}
+                            <tr>
+                                <td class="text-muted small">{{ t.date.strftime('%d.%m.%Y') }}</td>
+                                <td>
+                                    {% if t.type == 'поступление' %}<span class="badge bg-success bg-opacity-25 text-success">Приход</span>
+                                    {% else %}<span class="badge bg-danger bg-opacity-25 text-danger">Расход</span>{% endif %}
+                                </td>
+                                <td class="fw-bold">{{ t.quantity }}</td>
+                                <td class="text-muted small">{{ t.reason or '—' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted">История пуста</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
