@@ -17,7 +17,7 @@ db = SQLAlchemy(app)
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    password = db.Column(db.String(200), nullable=False)  # Увеличили длину для хеша
+    password = db.Column(db.String(200), nullable=False)
     role = db.Column(db.String(20), nullable=False)
 
 class Material(db.Model):
@@ -38,21 +38,21 @@ class Transaction(db.Model):
 
 # ====================== ФОРМЫ ======================
 class MaterialForm(FlaskForm):
-    name = StringField('Наименование', validators=[DataRequired(message="Пожалуйста, введите наименование материала")])
-    unit = StringField('Ед. изм.', validators=[DataRequired(message="Пожалуйста, укажите единицу измерения")])
-    min_stock = IntegerField('Мин. остаток', validators=[DataRequired(message="Поле не может быть пустым"), NumberRange(min=0, message="Значение не может быть отрицательным")])
-    stock = IntegerField('Текущий остаток', validators=[DataRequired(message="Поле не может быть пустым"), NumberRange(min=0, message="Значение не может быть отрицательным")])
+    name = StringField('Наименование', validators=[DataRequired(message="Введите наименование")])
+    unit = StringField('Ед. изм.', validators=[DataRequired(message="Укажите единицу измерения")])
+    min_stock = IntegerField('Мин. остаток', validators=[DataRequired(message="Поле не может быть пустым"), NumberRange(min=0, message="Не может быть отрицательным")])
+    stock = IntegerField('Текущий остаток', validators=[DataRequired(message="Поле не может быть пустым"), NumberRange(min=0, message="Не может быть отрицательным")])
 
 class TransactionForm(FlaskForm):
-    material_id = SelectField('Материал', coerce=int, validators=[DataRequired(message="Выберите материал из списка")])
-    type = SelectField('Тип', choices=[('поступление', 'Поступление'), ('списание', 'Списание')], validators=[DataRequired(message="Выберите тип операции")])
-    quantity = IntegerField('Количество', validators=[DataRequired(message="Пожалуйста, введите количество"), NumberRange(min=1, message="Количество должно быть больше нуля")])
+    material_id = SelectField('Материал', coerce=int, validators=[DataRequired(message="Выберите материал")])
+    type = SelectField('Тип', choices=[('поступление', 'Поступление'), ('списание', 'Списание')], validators=[DataRequired()])
+    quantity = IntegerField('Количество', validators=[DataRequired(message="Введите количество"), NumberRange(min=1, message="Должно быть больше нуля")])
     reason = TextAreaField('Причина')
 
 class UserForm(FlaskForm):
-    username = StringField('Логин', validators=[DataRequired(message="Введите логин для сотрудника")])
+    username = StringField('Логин', validators=[DataRequired(message="Введите логин")])
     password = StringField('Пароль', validators=[DataRequired(message="Придумайте пароль")])
-    role = SelectField('Роль', choices=[('кладовщик', 'Кладовщик'), ('менеджер', 'Менеджер')], validators=[DataRequired(message="Выберите роль")])
+    role = SelectField('Роль', choices=[('кладовщик', 'Кладовщик'), ('менеджер', 'Менеджер')], validators=[DataRequired()])
 
 # ====================== РОУТЫ ======================
 @app.route('/')
@@ -62,6 +62,7 @@ def index():
         
     search = request.args.get('search', '').strip()
     filter_deficit = request.args.get('deficit', '')
+    page = request.args.get('page', 1, type=int)
     
     query = Material.query
     if search: 
@@ -69,13 +70,15 @@ def index():
     if filter_deficit == '1': 
         query = query.filter(Material.stock <= Material.min_stock)
         
-    materials = query.order_by(Material.name).all()
+    # ПАГИНАЦИЯ: по 10 записей на страницу
+    pagination = query.order_by(Material.name).paginate(page=page, per_page=10, error_out=False)
+    materials = pagination.items
     
     total_materials = Material.query.count()
     deficit_count = Material.query.filter(Material.stock <= Material.min_stock).count()
     total_ops = Transaction.query.count()
     
-    return render_template('index.html', materials=materials, user_role=session['role'],
+    return render_template('index.html', materials=materials, pagination=pagination, user_role=session['role'],
                            total_materials=total_materials, deficit_count=deficit_count, 
                            total_ops=total_ops, search=search, filter_deficit=filter_deficit)
 
@@ -83,7 +86,6 @@ def index():
 def login():
     if request.method == 'POST':
         user = User.query.filter_by(username=request.form.get('username')).first()
-        # Проверка хеша пароля
         if user and check_password_hash(user.password, request.form.get('password')):
             session['user_id'] = user.id
             session['role'] = user.role
@@ -151,9 +153,12 @@ def new_transaction():
     form.material_id.choices = [(m.id, m.name) for m in Material.query.all()]
     if form.validate_on_submit():
         material = Material.query.get(form.material_id.data)
+        
+        # ПРЕДМЕТНОЕ ПРАВИЛО: Выдача не превышает остаток
         if form.type.data == 'списание' and form.quantity.data > material.stock:
             flash('❌ Недостаточно материала!', 'danger')
             return render_template('transaction_form.html', form=form, title='Операция')
+            
         tx = Transaction(material_id=material.id, type=form.type.data, quantity=form.quantity.data, reason=form.reason.data, user_id=session['user_id'])
         material.stock += form.quantity.data if form.type.data == 'поступление' else -form.quantity.data
         db.session.add(tx)
@@ -182,7 +187,6 @@ def new_user():
         if existing_user:
             flash('❌ Пользователь с таким логином уже существует', 'danger')
         else:
-            # Хешируем пароль нового сотрудника
             hashed_pw = generate_password_hash(form.password.data)
             new_u = User(username=form.username.data, password=hashed_pw, role=form.role.data)
             db.session.add(new_u)
@@ -224,7 +228,6 @@ def export_excel():
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-        # Создаем пользователей с ХЕШИРОВАННЫМИ паролями
         if not User.query.first():
             admin_pw = generate_password_hash('123')
             manager_pw = generate_password_hash('123')

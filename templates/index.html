@@ -1,38 +1,44 @@
 {% extends "base.html" %}
 {% block content %}
+
+<!-- Заголовок и кнопки действий -->
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="fw-bold">Дашборд</h3>
+    <h3 class="fw-bold mb-0">Дашборд</h3>
     {% if user_role == 'кладовщик' %}
     <div>
-        <a href="/material/new" class="btn btn-primary rounded-pill px-4"><i class="bi bi-plus-lg"></i> Новый материал</a>
-        <a href="/transaction/new" class="btn btn-outline-primary rounded-pill px-4"><i class="bi bi-arrow-left-right"></i> Операция</a>
+        <a href="/material/new" class="btn btn-primary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-plus-lg"></i> Новый материал
+        </a>
+        <a href="/transaction/new" class="btn btn-outline-primary rounded-pill px-4 shadow-sm">
+            <i class="bi bi-arrow-left-right"></i> Операция
+        </a>
     </div>
     {% endif %}
 </div>
 
-<!-- Статистика -->
+<!-- Карточки статистики -->
 <div class="row mb-4">
     <div class="col-md-4">
         <div class="card p-4 border-start border-4 border-primary rounded-4">
-            <h6 class="text-muted">Всего материалов</h6>
+            <h6 class="text-muted mb-1">Всего материалов</h6>
             <h2 class="fw-bold mb-0">{{ total_materials }}</h2>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card p-4 border-start border-4 border-danger rounded-4">
-            <h6 class="text-muted">Требуют закупки</h6>
+            <h6 class="text-muted mb-1">Требуют закупки</h6>
             <h2 class="fw-bold mb-0 text-danger">{{ deficit_count }}</h2>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card p-4 border-start border-4 border-success rounded-4">
-            <h6 class="text-muted">Всего операций</h6>
+            <h6 class="text-muted mb-1">Всего операций</h6>
             <h2 class="fw-bold mb-0 text-success">{{ total_ops }}</h2>
         </div>
     </div>
 </div>
 
-<!-- Поиск и фильтр -->
+<!-- Блок поиска и фильтрации -->
 <div class="card p-3 mb-4 border-0 shadow-sm rounded-4">
     <form method="GET" action="/" class="row g-3 align-items-center">
         <div class="col-md-5">
@@ -57,39 +63,72 @@
     </form>
 </div>
 
-<!-- Таблица -->
+<!-- Таблица материалов -->
 <div class="card border-0 shadow-sm rounded-4">
-    <table class="table table-hover mb-0">
-        <thead class="table-light">
-            <tr>
-                <th class="ps-4">Наименование</th>
-                <th>Ед. изм.</th>
-                <th>Остаток</th>
-                <th>Мин. остаток</th>
-                <th class="text-end pe-4">Действия</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for m in materials %}
-            <tr>
-                <td class="ps-4 fw-bold">{{ m.name }}</td>
-                <td class="text-muted">{{ m.unit }}</td>
-                <td>
-                    {% if m.stock <= m.min_stock %}
-                        <span class="badge bg-danger rounded-pill px-3 py-2">{{ m.stock }}</span>
-                    {% else %}
-                        <span class="badge bg-success rounded-pill px-3 py-2">{{ m.stock }}</span>
-                    {% endif %}
-                </td>
-                <td>{{ m.min_stock }}</td>
-                <td class="text-end pe-4">
-                    <a href="/material/{{ m.id }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Карточка</a>
-                </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5" class="text-center py-5 text-muted">Материалы не найдены</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Наименование</th>
+                    <th>Ед. изм.</th>
+                    <th>Остаток</th>
+                    <th>Мин. остаток</th>
+                    <th class="text-end pe-4">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in materials %}
+                <tr>
+                    <td class="ps-4 fw-bold">{{ m.name }}</td>
+                    <td class="text-muted">{{ m.unit }}</td>
+                    <td>
+                        {% if m.stock <= m.min_stock %}
+                            <span class="badge bg-danger rounded-pill px-3 py-2">{{ m.stock }}</span>
+                        {% else %}
+                            <span class="badge bg-success rounded-pill px-3 py-2">{{ m.stock }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ m.min_stock }}</td>
+                    <td class="text-end pe-4">
+                        <a href="/material/{{ m.id }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Карточка</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">Материалы не найдены</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
+
+<!-- ПАГИНАЦИЯ (без приставки main.) -->
+{% if pagination and pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        <!-- Назад -->
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('index', page=pagination.prev_num, search=search, deficit=filter_deficit) }}">Назад</a>
+        </li>
+        
+        <!-- Номера страниц -->
+        {% for page_num in pagination.iter_pages() %}
+            {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('index', page=page_num, search=search, deficit=filter_deficit) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        <!-- Вперед -->
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('index', page=pagination.next_num, search=search, deficit=filter_deficit) }}">Вперед</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
 {% endblock %}
