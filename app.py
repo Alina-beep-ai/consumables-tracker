@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import FlaskForm
 from wtforms import StringField, IntegerField, SelectField, TextAreaField
 from wtforms.validators import DataRequired, NumberRange
+from werkzeug.security import generate_password_hash, check_password_hash
 from xlsxwriter import Workbook
 from datetime import datetime
 
@@ -16,12 +17,12 @@ db = SQLAlchemy(app)
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    password = db.Column(db.String(120), nullable=False)
+    password = db.Column(db.String(200), nullable=False)  # Увеличили длину для хеша
     role = db.Column(db.String(20), nullable=False)
 
 class Material(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), unique=True, nullable=False) # ДОБАВЛЕНО unique=True
+    name = db.Column(db.String(100), unique=True, nullable=False)
     unit = db.Column(db.String(20), nullable=False)
     min_stock = db.Column(db.Integer, nullable=False)
     stock = db.Column(db.Integer, default=0)
@@ -82,7 +83,8 @@ def index():
 def login():
     if request.method == 'POST':
         user = User.query.filter_by(username=request.form.get('username')).first()
-        if user and user.password == request.form.get('password'):
+        # Проверка хеша пароля
+        if user and check_password_hash(user.password, request.form.get('password')):
             session['user_id'] = user.id
             session['role'] = user.role
             return redirect(url_for('index'))
@@ -180,7 +182,9 @@ def new_user():
         if existing_user:
             flash('❌ Пользователь с таким логином уже существует', 'danger')
         else:
-            new_u = User(username=form.username.data, password=form.password.data, role=form.role.data)
+            # Хешируем пароль нового сотрудника
+            hashed_pw = generate_password_hash(form.password.data)
+            new_u = User(username=form.username.data, password=hashed_pw, role=form.role.data)
             db.session.add(new_u)
             db.session.commit()
             flash('✅ Сотрудник успешно добавлен', 'success')
@@ -220,7 +224,13 @@ def export_excel():
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
+        # Создаем пользователей с ХЕШИРОВАННЫМИ паролями
         if not User.query.first():
-            db.session.add_all([User(username='кладовщик', password='123', role='кладовщик'), User(username='менеджер', password='123', role='менеджер')])
+            admin_pw = generate_password_hash('123')
+            manager_pw = generate_password_hash('123')
+            db.session.add_all([
+                User(username='кладовщик', password=admin_pw, role='кладовщик'), 
+                User(username='менеджер', password=manager_pw, role='менеджер')
+            ])
             db.session.commit()
     app.run(debug=True)
